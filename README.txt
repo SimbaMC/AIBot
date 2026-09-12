@@ -1,4 +1,4 @@
-AiBot 1.6.0-gtnh284 - Minecraft 1.7.10 / GT New Horizons 2.8.4
+AiBot 1.6.1-gtnh284 - Minecraft 1.7.10 / GT New Horizons 2.8.4
 
 AiBot bridges a Forge server to QQ through a OneBot 11 WebSocket and includes optional AI chat/death translation, QQ account binding, achievements, join/leave/chat/death sync, and client-side playback of server-provided music URLs.
 
@@ -12,7 +12,11 @@ Configuration
 -------------
 config/aibot.cfg: WebSocket, groups, bridge features, AI endpoint/key, messages and music cooldown.
 config/aibot-client.cfg: local-only Netease login cookie (never sent to the server).
-config/aibot-qq-bindings.json: generated QQ binding database.
+config/aibot-qq-bindings.json: generated QQ binding database keyed by player UUID.
+Each record includes lastLoginTime and lastLogoutTime as ISO-8601 UTC strings
+(for example, 2026-09-12T06:30:00Z). Unknown historical times are null.
+Existing binding files remain readable; timestamps are saved on player login/logout.
+Tracking is independent of QQ join/leave message settings.
 config/aibot/custom_death.json: generated AI death translation cache.
 For !status country display, place a MaxMind GeoLite2-Country.mmdb database at
 config/aibot/GeoLite2-Country.mmdb. Static nodeMappings still take priority;

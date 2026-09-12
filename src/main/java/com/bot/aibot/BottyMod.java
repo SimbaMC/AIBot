@@ -6,6 +6,7 @@ import net.minecraftforge.common.MinecraftForge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.bot.aibot.binding.QQBindingManager;
 import com.bot.aibot.config.BotConfig;
 import com.bot.aibot.events.AdvancementEvents;
 import com.bot.aibot.events.MinecraftEvents;
@@ -68,6 +69,8 @@ public class BottyMod {
 
     @EventHandler
     public void serverStopping(FMLServerStoppingEvent event) {
+        QQBindingManager.getInstance()
+            .recordServerStopping();
         MusicReportService.shutdown();
         GeoIpResolver.shutdown();
         BotClient.getInstance()

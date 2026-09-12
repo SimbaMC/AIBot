@@ -75,6 +75,7 @@ public class MinecraftEvents {
         if (event.player instanceof EntityPlayerMP) {
             EntityPlayerMP player = (EntityPlayerMP) event.player;
             QQBindingManager manager = QQBindingManager.getInstance();
+            manager.recordLogin(player);
             manager.applyTabPrefix(player);
             if (!manager.isConfirmed(player)) manager.sendBindReminder(player);
         }
@@ -84,6 +85,8 @@ public class MinecraftEvents {
 
     @SubscribeEvent
     public void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.player instanceof EntityPlayerMP) QQBindingManager.getInstance()
+            .recordLogout((EntityPlayerMP) event.player);
         if (BotConfig.enableJoinLeave) BotClient.getInstance()
             .sendMessageToQQ(formatMsg(BotConfig.leaveMsgFormat, event.player.getCommandSenderName(), ""));
     }

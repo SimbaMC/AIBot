@@ -8,6 +8,7 @@ import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
 import java.lang.reflect.Type;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -21,6 +22,7 @@ import net.minecraft.util.IChatComponent;
 import com.bot.aibot.BottyMod;
 import com.bot.aibot.network.BotClient;
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
 public final class QQBindingManager {
@@ -30,10 +32,14 @@ public final class QQBindingManager {
         public String playerName, uuid, groupNickname;
         public long qq;
         public boolean confirmed;
+        public String lastLoginTime, lastLogoutTime;
     }
 
     private static final QQBindingManager INSTANCE = new QQBindingManager();
+    private static final Gson GSON = new GsonBuilder().serializeNulls()
+        .create();
     private final Map<String, BindingRecord> records = new LinkedHashMap<String, BindingRecord>();
+    private final Map<String, String> activeLoginTimes = new LinkedHashMap<String, String>();
     private final File file = new File("config", "aibot-qq-bindings.json");
     private boolean loaded;
 
@@ -48,7 +54,7 @@ public final class QQBindingManager {
         try {
             Type type = new TypeToken<Map<String, BindingRecord>>() {}.getType();
             Reader reader = new InputStreamReader(new FileInputStream(file), "UTF-8");
-            Map<String, BindingRecord> value = new Gson().fromJson(reader, type);
+            Map<String, BindingRecord> value = GSON.fromJson(reader, type);
             reader.close();
             if (value != null) records.putAll(value);
         } catch (Exception e) {
@@ -59,7 +65,7 @@ public final class QQBindingManager {
     private synchronized void save() {
         try {
             Writer writer = new OutputStreamWriter(new FileOutputStream(file), "UTF-8");
-            new Gson().toJson(records, writer);
+            GSON.toJson(records, writer);
             writer.close();
         } catch (Exception e) {
             BottyMod.LOG.error(">>> [Bot] 保存 QQ 绑定缓存失败", e);
@@ -68,16 +74,16 @@ public final class QQBindingManager {
 
     public synchronized void requestBind(EntityPlayerMP player, long qq) {
         load();
-        BindingRecord record = records.get(
-            player.getUniqueID()
-                .toString());
+        String uuid = player.getUniqueID()
+            .toString();
+        BindingRecord record = records.get(uuid);
         if (record == null) record = new BindingRecord();
         record.playerName = player.getCommandSenderName();
-        record.uuid = player.getUniqueID()
-            .toString();
+        record.uuid = uuid;
         record.qq = qq;
         record.confirmed = false;
         if (record.groupNickname == null) record.groupNickname = "";
+        if (record.lastLoginTime == null) record.lastLoginTime = activeLoginTimes.get(uuid);
         records.put(record.uuid, record);
         save();
         BotClient.getInstance()
@@ -96,6 +102,44 @@ public final class QQBindingManager {
                 return record;
             }
         return null;
+    }
+
+    public synchronized void recordLogin(EntityPlayerMP player) {
+        load();
+        String uuid = player.getUniqueID()
+            .toString();
+        String timestamp = utcNow();
+        activeLoginTimes.put(uuid, timestamp);
+        BindingRecord record = records.get(uuid);
+        if (record == null) return;
+        record.lastLoginTime = timestamp;
+        save();
+    }
+
+    public synchronized void recordLogout(EntityPlayerMP player) {
+        load();
+        String uuid = player.getUniqueID()
+            .toString();
+        activeLoginTimes.remove(uuid);
+        BindingRecord record = records.get(uuid);
+        if (record == null) return;
+        record.lastLogoutTime = utcNow();
+        save();
+    }
+
+    public synchronized void recordServerStopping() {
+        load();
+        if (activeLoginTimes.isEmpty()) return;
+        String timestamp = utcNow();
+        boolean changed = false;
+        for (String uuid : activeLoginTimes.keySet()) {
+            BindingRecord record = records.get(uuid);
+            if (record == null) continue;
+            record.lastLogoutTime = timestamp;
+            changed = true;
+        }
+        activeLoginTimes.clear();
+        if (changed) save();
     }
 
     public synchronized boolean isConfirmed(EntityPlayerMP player) {
@@ -148,6 +192,11 @@ public final class QQBindingManager {
 
     private static boolean hasNickname(BindingRecord record) {
         return record != null && record.confirmed && record.groupNickname != null && !record.groupNickname.isEmpty();
+    }
+
+    private static String utcNow() {
+        return Instant.now()
+            .toString();
     }
 
     private String sanitize(String value) {

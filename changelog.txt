@@ -1,3 +1,8 @@
+1.6.1-gtnh284
+- Added lastLoginTime and lastLogoutTime to QQ binding records using ISO-8601 UTC timestamps.
+- Preserved existing binding data; unknown historical timestamps are null.
+- Record player session times independently of QQ join/leave notifications, including normal server shutdown.
+
 1.6.0-gtnh284
 - Added local MaxMind GeoLite2 Country database support to !status for Chinese country names.
 - Kept static nodeMappings as the highest-priority labels and defaultNodeName as the safe fallback.
