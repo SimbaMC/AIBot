@@ -222,9 +222,10 @@ public class WSListener implements WebSocket.Listener {
                 }
                 String defaultNode = com.bot.aibot.config.BotConfig.SERVER.defaultNodeName.get();
 
-                double mspt = 50.0;
-                String tpsStr = "20.0";
-                String msptStr = "50.0";
+                double mspt = com.bot.aibot.BottyMod.serverInstance.getAverageTickTimeNanos() / 1_000_000.0;
+                double tps = mspt > 0.0 ? Math.min(20.0, 1_000.0 / mspt) : 20.0;
+                String tpsStr = String.format(java.util.Locale.ROOT, "%.1f", tps);
+                String msptStr = String.format(java.util.Locale.ROOT, "%.1f", mspt);
 
                 java.util.List<net.minecraft.server.level.ServerPlayer> players = com.bot.aibot.BottyMod.serverInstance.getPlayerList().getPlayers();
                 java.util.List<String> playerDetails = new java.util.ArrayList<>();
