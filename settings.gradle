@@ -1,13 +1,20 @@
 pluginManagement {
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == 'net.neoforged.moddev') {
+                useModule("net.neoforged:moddev-gradle:${requested.version}")
+            }
+            if (requested.id.id == 'com.gradleup.shadow') {
+                useModule("com.gradleup.shadow:shadow-gradle-plugin:${requested.version}")
+            }
+        }
+    }
     repositories {
         gradlePluginPortal()
+        mavenCentral()
         maven {
             name = 'NeoForged'
             url = 'https://maven.neoforged.net/releases'
         }
     }
-}
-
-plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.7.0'
 }
